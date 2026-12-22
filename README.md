@@ -31,6 +31,11 @@ In vanilla **Grand Theft Auto VI**, the **Professional** (warm yellow) and **Har
 
 ## Previews
 
+### In-Game Example
+Live in Grand Theft Auto VI — the Ice Blue **Professional** icon popping up on a bright sunlit Vice City bay during a `"Clean Getaway"` notification:
+
+![In-game Clean Getaway popup with Ice Blue Professional icon](previews/ingame_clean_getaway.jpg)
+
 ### Side-by-Side Comparison Matrix
 Rendered directly from the live C++ `DefineShape3` output (6×–8× supersampled) across HUD, Menu/Map badge, Pop-Up Emoji ring, and real 40 px HUD scale:
 
