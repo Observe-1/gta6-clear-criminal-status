@@ -4,7 +4,7 @@
 
 **Distinct HD Professional icons + faded reason overlay for Grand Theft Auto VI**
 
-[![Version](https://img.shields.io/badge/version-v0.4.0-38BDF8?style=flat-square)](https://github.com/Observe-1/gta6-clear-criminal-status/releases)
+[![Version](https://img.shields.io/badge/version-v0.5.0-38BDF8?style=flat-square)](https://github.com/Observe-1/gta6-clear-criminal-status/releases)
 [![Game Build](https://img.shields.io/badge/GTA%20VI-1.0.2.1-F97316?style=flat-square)](#compatibility)
 [![Runners](https://img.shields.io/badge/VODKA%20%7C%20LarpMoreBetter-VISE%20ABI%201.6%2B-34D399?style=flat-square)](#compatibility)
 [![Format](https://img.shields.io/badge/plugin-.asi%20%28in--memory%29-0F172A?style=flat-square)](#how-it-works)
@@ -61,15 +61,18 @@ Frame strip confirming the circular checkmark badge tracks cleanly with the vani
 
 ## Installation
 
-### Manual Install (Recommended for Release Downloads)
+Just drop **`ClearerCriminalProfile.asi`** into your runner's `plugins` folder:
 
-1. Download `ClearerCriminalProfile.asi` and (optionally) `settings.example.json` from the repo (`dist/ClearerCriminalProfile.asi`) or a release.
-2. Copy `ClearerCriminalProfile.asi` into your runner's `plugins` folder:
-   - **VODKA:** `%LOCALAPPDATA%\VODKA\plugins\`
-   - **LarpMoreBetter (LMB):** `<LarpMoreBetter>\bin\plugins\`
-3. *(Optional)* Copy `settings.example.json` to `plugins\ClearerCriminalProfile\settings.json`. If omitted, a default config is generated automatically on first launch.
+- **VODKA:** `%LOCALAPPDATA%\VODKA\plugins\`
+- **LarpMoreBetter (LMB):** `<LarpMoreBetter>\bin\plugins\`
 
-### PowerShell Script (from Source Checkout)
+That's it. On first launch the plugin automatically enables the recommended **HD Ice Blue + Badge** preset and the **faded reason overlay** (creating `plugins\ClearerCriminalProfile\settings.json` with default settings).
+
+### Optional: Customizing Settings
+
+Only edit `plugins\ClearerCriminalProfile\settings.json` if you want to switch presets, customize hex colors, change the badge style, or tweak the overlay (see [Configuration](#configuration-settingsjson) below). You can also grab `settings.example.json` from the release if you prefer to configure it before launching.
+
+### Optional: Install Script (from Source Checkout)
 
 ```powershell
 .\Install-Plugin.ps1                   # deploys to both VODKA and LarpMoreBetter
@@ -77,7 +80,7 @@ Frame strip confirming the circular checkmark badge tracks cleanly with the vani
 .\Install-Plugin.ps1 -Target larp      # LarpMoreBetter only
 ```
 
-Use `-ForceOverwriteSettings` when upgrading if you want to refresh `settings.json` with newly added keys.
+Use `-ForceOverwriteSettings` when upgrading if you want to reset `settings.json` to the latest defaults.
 
 ### Uninstall
 
@@ -209,6 +212,10 @@ This compiles `dist\ClearerCriminalProfile.asi` (statically linked; depends only
 ---
 
 ## Changelog
+
+### `v0.5.0`
+- Simplified default Installation instructions: just drop `ClearerCriminalProfile.asi` into `plugins\`; defaults apply automatically and `settings.json` only needs editing for optional customization.
+- Updated release packaging and mod-site listings.
 
 ### `v0.4.0`
 - Removed `colorblind_okabe_ito` preset (too visually close to HD Ice Blue + badge).
