@@ -31,8 +31,9 @@ Write-Host '=== Compiling & running offline test suite ==='
 if ($LASTEXITCODE -ne 0) { throw "Test compile failed ($LASTEXITCODE)" }
 
 $scratchGfx = 'C:\Users\Louis\.gemini\antigravity\brain\eb319cf9-eef6-43d1-bf38-af380ff29bd8\scratch\gfx'
+$hdDump = 'C:\Users\Louis\.gemini\antigravity\brain\eb319cf9-eef6-43d1-bf38-af380ff29bd8\scratch\hd_gfx'
 if (Test-Path $scratchGfx) {
-    & $testExe $scratchGfx (Join-Path $root 'variants')
+    & $testExe $scratchGfx (Join-Path $root 'variants') $hdDump
     if ($LASTEXITCODE -ne 0) { throw "Unit tests failed ($LASTEXITCODE)" }
 } else {
     Write-Warning "Scratch GFx dir not found at $scratchGfx; skipping byte-match test."

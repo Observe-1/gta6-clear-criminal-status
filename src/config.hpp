@@ -61,15 +61,16 @@ struct ResolvedStyle {
     std::vector<ColorPair> prof_map;
     std::vector<ColorPair> hard_map;
     bool add_pip = true;
+    std::string pip_style = "circle"; // "circle" (v0.3 HD pill badge) or "diamond" (legacy)
     bool has_stroke = true;
-    Rgba stroke_rgba = {11, 18, 32, 248};
-    double stroke_px = 2.8;
+    Rgba stroke_rgba = {8, 16, 30, 238};
+    double stroke_px = 1.45;
     double hard_stroke_px = 0.0;
     bool has_crest = true;
-    Rgba crest_rgba = {224, 242, 254, 200};
-    Rgba badge_bg = {11, 18, 32, 255};
-    Rgba badge_rim = {56, 189, 248, 255};
-    Rgba badge_fg = {240, 249, 255, 255};
+    Rgba crest_rgba = {224, 242, 254, 155};
+    Rgba badge_bg = {7, 17, 31, 250};
+    Rgba badge_rim = {125, 211, 252, 255};
+    Rgba badge_fg = {248, 250, 252, 255};
     bool debug_log = false;
     ReasonOverlayConfig overlay;
 
@@ -164,25 +165,29 @@ inline void apply_preset(const std::string& name, ResolvedStyle& st) {
         st.prof_map = make_prof_map({56,189,248}, {186,230,253}, {125,211,252}, {2,132,199}, {3,105,161});
         st.hard_map.clear();
         st.add_pip = false;
-        st.has_stroke = false;
-        st.stroke_px = 0.0;
+        st.pip_style = "circle";
+        st.has_stroke = true;
+        st.stroke_rgba = {8, 16, 30, 195};
+        st.stroke_px = 0.9;
         st.hard_stroke_px = 0.0;
-        st.has_crest = false;
-        st.badge_bg = {11, 18, 32, 255};
-        st.badge_rim = {56, 189, 248, 255};
-        st.badge_fg = {240, 249, 255, 255};
+        st.has_crest = true;
+        st.crest_rgba = {224, 242, 254, 130};
+        st.badge_bg = {7, 17, 31, 250};
+        st.badge_rim = {125, 211, 252, 255};
+        st.badge_fg = {248, 250, 252, 255};
     } else if (n == "colorblind_okabe_ito" || n == "colorblind" || n == "okabe_ito" || n == "3") {
         st.preset_name = "colorblind_okabe_ito";
         st.prof_map = make_prof_map({86,180,233}, {194,231,251}, {135,204,243}, {0,114,178}, {0,82,130});
         st.hard_map = make_hard_map({232,122,43}, {245,166,108}, {213,94,0}, {155,65,0});
         st.add_pip = true;
+        st.pip_style = "circle";
         st.has_stroke = true;
-        st.stroke_rgba = {9, 13, 22, 255};
-        st.stroke_px = 4.2;
-        st.hard_stroke_px = 4.2;
+        st.stroke_rgba = {7, 11, 20, 248};
+        st.stroke_px = 2.3;
+        st.hard_stroke_px = 2.3;
         st.has_crest = true;
-        st.crest_rgba = {224, 244, 255, 215};
-        st.badge_bg = {9, 13, 22, 255};
+        st.crest_rgba = {224, 244, 255, 165};
+        st.badge_bg = {7, 11, 20, 252};
         st.badge_rim = {135, 204, 243, 255};
         st.badge_fg = {255, 255, 255, 255};
     } else if (n == "emerald_green" || n == "emerald" || n == "green" || n == "4") {
@@ -190,29 +195,31 @@ inline void apply_preset(const std::string& name, ResolvedStyle& st) {
         st.prof_map = make_prof_map({52,211,153}, {167,243,208}, {110,231,183}, {5,150,105}, {4,120,87});
         st.hard_map.clear();
         st.add_pip = true;
+        st.pip_style = "circle";
         st.has_stroke = true;
-        st.stroke_rgba = {6, 32, 25, 248};
-        st.stroke_px = 2.8;
+        st.stroke_rgba = {4, 24, 19, 238};
+        st.stroke_px = 1.45;
         st.hard_stroke_px = 0.0;
         st.has_crest = true;
-        st.crest_rgba = {209, 250, 229, 200};
-        st.badge_bg = {6, 32, 25, 255};
-        st.badge_rim = {52, 211, 153, 255};
-        st.badge_fg = {236, 253, 245, 255};
+        st.crest_rgba = {209, 250, 229, 155};
+        st.badge_bg = {4, 24, 19, 250};
+        st.badge_rim = {110, 231, 183, 255};
+        st.badge_fg = {240, 253, 250, 255};
     } else {
         st.preset_name = (n == "custom") ? "custom" : "color_plus_pip";
         st.prof_map = make_prof_map({56,189,248}, {186,230,253}, {125,211,252}, {2,132,199}, {3,105,161});
         st.hard_map.clear();
         st.add_pip = true;
+        st.pip_style = "circle";
         st.has_stroke = true;
-        st.stroke_rgba = {11, 18, 32, 248};
-        st.stroke_px = 2.8;
+        st.stroke_rgba = {8, 16, 30, 238};
+        st.stroke_px = 1.45;
         st.hard_stroke_px = 0.0;
         st.has_crest = true;
-        st.crest_rgba = {224, 242, 254, 200};
-        st.badge_bg = {11, 18, 32, 255};
-        st.badge_rim = {56, 189, 248, 255};
-        st.badge_fg = {240, 249, 255, 255};
+        st.crest_rgba = {224, 242, 254, 155};
+        st.badge_bg = {7, 17, 31, 250};
+        st.badge_rim = {125, 211, 252, 255};
+        st.badge_fg = {248, 250, 252, 255};
     }
 }
 
@@ -246,18 +253,19 @@ inline std::string default_settings_json() {
   "pip": {
     "override_preset": false,
     "enabled": true,
-    "badge_bg_hex": "#0B1220",
-    "badge_rim_hex": "#38BDF8",
-    "check_fg_hex": "#F0F9FF"
+    "style": "circle",
+    "badge_bg_hex": "#07111F",
+    "badge_rim_hex": "#7DD3FC",
+    "check_fg_hex": "#F8FAFC"
   },
   "border": {
     "override_preset": false,
     "enabled": true,
-    "color_hex": "#0B1220",
-    "stroke_px": 2.8,
+    "color_hex": "#08101E",
+    "stroke_px": 1.45,
     "crest_highlight_enabled": true,
     "crest_highlight_hex": "#E0F2FE",
-    "crest_highlight_alpha": 200
+    "crest_highlight_alpha": 155
   },
   "reason_overlay": {
     "enabled": true,
@@ -370,10 +378,14 @@ inline bool load_settings(const std::filesystem::path& path, ResolvedStyle& out,
         const bool ov = is_custom || (pip->get("override_preset") && pip->get("override_preset")->as_bool(false));
         if (ov) {
             if (const auto* v = pip->get("enabled"); v && v->is_bool()) out.add_pip = v->as_bool(true);
+            if (const auto* sv = pip->get("style"); sv && sv->is_string()) {
+                std::string s = to_lower_ascii(sv->as_string());
+                if (s == "circle" || s == "diamond") out.pip_style = s;
+            }
             Rgb bg = read_rgb(pip, "badge_bg_hex", {out.badge_bg.r, out.badge_bg.g, out.badge_bg.b});
             Rgb rim = read_rgb(pip, "badge_rim_hex", {out.badge_rim.r, out.badge_rim.g, out.badge_rim.b});
             Rgb fg = read_rgb(pip, "check_fg_hex", {out.badge_fg.r, out.badge_fg.g, out.badge_fg.b});
-            out.badge_bg = {bg.r, bg.g, bg.b, 255};
+            out.badge_bg = {bg.r, bg.g, bg.b, 250};
             out.badge_rim = {rim.r, rim.g, rim.b, 255};
             out.badge_fg = {fg.r, fg.g, fg.b, 255};
         }
@@ -384,9 +396,9 @@ inline bool load_settings(const std::filesystem::path& path, ResolvedStyle& out,
         if (ov) {
             if (const auto* v = br->get("enabled"); v && v->is_bool()) out.has_stroke = v->as_bool(true);
             Rgb col = read_rgb(br, "color_hex", {out.stroke_rgba.r, out.stroke_rgba.g, out.stroke_rgba.b});
-            out.stroke_rgba = {col.r, col.g, col.b, 248};
+            out.stroke_rgba = {col.r, col.g, col.b, 238};
             if (const auto* sp = br->get("stroke_px"); sp && sp->is_number()) {
-                out.stroke_px = std::clamp(sp->as_number(2.8), 0.0, 6.0);
+                out.stroke_px = std::clamp(sp->as_number(1.45), 0.0, 6.0);
             }
             if (!out.has_stroke) out.stroke_px = 0.0;
             if (const auto* ce = br->get("crest_highlight_enabled"); ce && ce->is_bool()) {

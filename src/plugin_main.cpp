@@ -22,7 +22,7 @@
 namespace {
 
 constexpr const char* kPluginName    = "ClearerCriminalProfile";
-constexpr const char* kPluginVersion = "0.2.0";
+constexpr const char* kPluginVersion = "0.3.0";
 constexpr const char* kPluginAuthor  = "Observe-1";
 
 // GTA VI 1.0.2.1 Xbox Series / VODKA build constants (verified by disassembly)
@@ -290,7 +290,8 @@ uint8_t __cdecl hook_gfx_header_read(void* stream, void* sf_file, void* zlib, vo
         return g_orig_gfx_hdr_read(stream, sf_file, zlib, heap);
     }
 
-    ccp::swf::PatchStats stats = ccp::swf::patch_gfx_in_place(buf.data(), buf.size(), style);
+    // v0.3.0 HD vector patching can cleanly grow DefineShape3 tags in memory (updates FileLength)
+    ccp::swf::PatchStats stats = ccp::swf::patch_gfx_hd(buf, style);
     if (!stats.recognized || !stats.modified) {
         hdr->vtbl->seek(sf_file, start_pos, 0);
         return g_orig_gfx_hdr_read(stream, sf_file, zlib, heap);
@@ -302,8 +303,10 @@ uint8_t __cdecl hook_gfx_header_read(void* stream, void* sf_file, void* zlib, vo
         shapes_str += "c" + std::to_string(stats.edited_shapes[i]);
     }
     log_msg(VISE_LOG_INFO,
-            "patched " + stats.movie_kind +
-            " (" + std::to_string(declared_len) + " B, preset=" + style.preset_name +
+            "patched HD " + stats.movie_kind +
+            " (" + std::to_string(declared_len) + " -> " + std::to_string(buf.size()) +
+            " B, preset=" + style.preset_name +
+            ", pip=" + style.pip_style +
             ", recolored=" + std::to_string(stats.recolored_slots) +
             ", shapes=[" + shapes_str + "])");
 
@@ -625,7 +628,7 @@ VISE_PLUGIN_ENTRY(const vise_host_api_v1* host, vise_plugin_info_v1* info) {
     }
 
     log_msg(VISE_LOG_INFO,
-            std::string("v0.2.0 active — icon_hook=ok reason_hooks=[delta=") + (h_delta ? "ok" : "skip") +
+            std::string("v0.3.0 active — hd_icon_hook=ok reason_hooks=[delta=") + (h_delta ? "ok" : "skip") +
             ",ui=" + (h_ui ? "ok" : "skip") +
             ",evt=" + (h_evt ? "ok" : "skip") +
             "] overlay=" + (ov_ok ? "ok" : "unavailable") +

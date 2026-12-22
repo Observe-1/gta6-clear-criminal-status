@@ -27,18 +27,19 @@
   "pip": {
     "override_preset": false,
     "enabled": true,
-    "badge_bg_hex": "#0B1220",
-    "badge_rim_hex": "#38BDF8",
-    "check_fg_hex": "#F0F9FF"
+    "style": "circle",
+    "badge_bg_hex": "#07111F",
+    "badge_rim_hex": "#7DD3FC",
+    "check_fg_hex": "#F8FAFC"
   },
   "border": {
     "override_preset": false,
     "enabled": true,
-    "color_hex": "#0B1220",
-    "stroke_px": 2.8,
+    "color_hex": "#08101E",
+    "stroke_px": 1.45,
     "crest_highlight_enabled": true,
     "crest_highlight_hex": "#E0F2FE",
-    "crest_highlight_alpha": 200
+    "crest_highlight_alpha": 155
   },
   "reason_overlay": {
     "enabled": true,

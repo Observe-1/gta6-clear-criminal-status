@@ -241,6 +241,22 @@ int main(int argc, char** argv) {
     for (const auto& pm : presets) {
         ccp::ResolvedStyle st;
         ccp::apply_preset(pm.preset, st);
+        // Set exact legacy v0.1/v0.2 parameters to verify backwards compatibility against RPF variants
+        st.pip_style = "diamond";
+        if (std::string(pm.preset) == "color_only") {
+            st.has_stroke = false; st.stroke_px = 0.0; st.has_crest = false;
+        } else if (std::string(pm.preset) == "colorblind_okabe_ito") {
+            st.stroke_rgba = {9, 13, 22, 255}; st.stroke_px = 4.2; st.hard_stroke_px = 4.2;
+            st.crest_rgba = {224, 244, 255, 215}; st.badge_bg = {9, 13, 22, 255};
+        } else if (std::string(pm.preset) == "emerald_green") {
+            st.stroke_rgba = {6, 32, 25, 248}; st.stroke_px = 2.8;
+            st.crest_rgba = {209, 250, 229, 200}; st.badge_bg = {6, 32, 25, 255};
+            st.badge_rim = {52, 211, 153, 255}; st.badge_fg = {236, 253, 245, 255};
+        } else {
+            st.stroke_rgba = {11, 18, 32, 248}; st.stroke_px = 2.8;
+            st.crest_rgba = {224, 242, 254, 200}; st.badge_bg = {11, 18, 32, 255};
+            st.badge_rim = {56, 189, 248, 255}; st.badge_fg = {240, 249, 255, 255};
+        }
         for (const auto& f : files) {
             auto stock = read_file(stock_dir / f.stock);
             assert(stock.size() == f.len);
@@ -290,10 +306,53 @@ int main(int argc, char** argv) {
         st.prof_map = ccp::make_prof_map({168,85,247}, {233,213,255}, {216,180,254}, {126,34,206}, {88,28,135}); // Purple!
         st.badge_rim = {168,85,247,255};
         st.add_pip = true;
-        st.stroke_px = 2.8;
+        st.stroke_px = 1.45;
         auto stats = ccp::swf::patch_gfx_in_place(hud.data(), hud.size(), st);
         assert(stats.recognized && stats.modified && stats.edited_shapes.size() == 3);
         std::cout << "[PASS] Custom purple palette dynamic in-memory patch OK\n";
+    }
+
+    // Verify v0.3.0 HD vector DefineShape3 pipeline on all 4 presets x 3 movies!
+    fs::path hd_dump_dir;
+    if (argc >= 4) {
+        hd_dump_dir = argv[3];
+        fs::create_directories(hd_dump_dir);
+    }
+    for (const auto& pm : presets) {
+        ccp::ResolvedStyle st;
+        ccp::apply_preset(pm.preset, st);
+        for (const auto& f : files) {
+            auto buf = read_file(stock_dir / f.stock);
+            size_t orig_sz = buf.size();
+            auto stats = ccp::swf::patch_gfx_hd(buf, st);
+            assert(stats.recognized && stats.modified && stats.movie_kind == f.name);
+            // Verify SWF FileLength header[4..7] matches buffer size exactly!
+            uint32_t decl_len = ccp::swf::detail::rd_u32(buf.data() + 4);
+            assert(decl_len == buf.size());
+            // Verify EVERY tag parses cleanly all the way to END tag (tid=0)!
+            std::vector<ccp::swf::detail::TagInfo> tags;
+            assert(ccp::swf::detail::parse_swf_tags(buf.data(), buf.size(), tags));
+            assert(!tags.empty() && tags.back().tid == 0);
+            // Re-index and confirm every edited shape parses back as DefineShape3 (tid=32)!
+            std::unordered_map<uint16_t, ccp::swf::detail::DefInfo> defs;
+            std::unordered_map<uint16_t, std::string> syms;
+            ccp::swf::detail::build_index(buf.data(), buf.size(), defs, syms);
+            for (uint16_t cid : stats.edited_shapes) {
+                assert(defs.count(cid));
+                assert(defs[cid].tid == 32); // DefineShape3!
+                ccp::swf::detail::Shape roundtrip;
+                assert(ccp::swf::detail::parse_shape_layers(buf.data(), buf.size(), defs[cid], roundtrip));
+                assert(roundtrip.ver == 3);
+            }
+            if (!hd_dump_dir.empty()) {
+                fs::create_directories(hd_dump_dir / pm.folder);
+                std::ofstream ofs(hd_dump_dir / pm.folder / f.name, std::ios::binary | std::ios::trunc);
+                ofs.write(reinterpret_cast<const char*>(buf.data()), static_cast<std::streamsize>(buf.size()));
+            }
+            std::cout << "[PASS] v0.3 HD DefineShape3 OK: " << pm.preset << " / " << f.name
+                      << " (" << orig_sz << " -> " << buf.size() << " B, tags=" << tags.size()
+                      << ", shapes=" << stats.edited_shapes.size() << ")\n";
+        }
     }
 
     std::cout << "ALL TESTS PASSED!\n";

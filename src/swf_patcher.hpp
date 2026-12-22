@@ -1507,4 +1507,467 @@ inline PatchStats patch_gfx_in_place(uint8_t* buf, size_t size, const ResolvedSt
     return ps;
 }
 
+// ---------------------------------------------------------------------------
+// v0.3.0 HD Vector Pipeline (uncompressed in-memory DefineShape3 upgrades)
+//   - Zero destructive curve simplification
+//   - Upgrades DefineShape2 (tid=22) -> DefineShape3 (tid=32) for full RGBA
+//   - 16-arc silk-smooth circular pill badge + soft drop shadow + glass sheen
+//   - Fine uniform rim stroke (eliminates lumpy double-thick horns)
+//   - Rebuilds SWF tag stream cleanly and updates FileLength header[4..7]
+// ---------------------------------------------------------------------------
+
+namespace hd {
+
+constexpr double kPi = 3.14159265358979323846;
+
+inline void append_circle_contour(
+    std::vector<detail::ShapeRec>& recs,
+    double cx_px, double cy_px, double r_px,
+    int num_arcs, int32_t f0, int32_t f1, int32_t ls
+) {
+    const double dth = (2.0 * kPi) / static_cast<double>(num_arcs);
+    const double h = dth * 0.5;
+    const double rc = r_px / std::cos(h);
+
+    int32_t p0x = detail::py_round((cx_px + r_px) * 20.0);
+    int32_t p0y = detail::py_round(cy_px * 20.0);
+    int32_t cur_x = p0x;
+    int32_t cur_y = p0y;
+
+    detail::ShapeRec st;
+    st.t = 'S'; st.has_move = true; st.mx = p0x; st.my = p0y;
+    st.f0 = f0; st.f1 = f1; st.ls = ls;
+    recs.push_back(st);
+
+    for (int i = 0; i < num_arcs; ++i) {
+        double th0 = static_cast<double>(i) * dth;
+        double thm = th0 + h;
+        double th1 = (i + 1 == num_arcs) ? 0.0 : (th0 + dth);
+
+        int32_t ctrl_x = detail::py_round((cx_px + rc * std::cos(thm)) * 20.0);
+        int32_t ctrl_y = detail::py_round((cy_px + rc * std::sin(thm)) * 20.0);
+        int32_t end_x  = (i + 1 == num_arcs) ? p0x : detail::py_round((cx_px + r_px * std::cos(th1)) * 20.0);
+        int32_t end_y  = (i + 1 == num_arcs) ? p0y : detail::py_round((cy_px + r_px * std::sin(th1)) * 20.0);
+
+        detail::ShapeRec q;
+        q.t = 'Q';
+        q.cdx = ctrl_x - cur_x;
+        q.cdy = ctrl_y - cur_y;
+        q.adx = end_x - ctrl_x;
+        q.ady = end_y - ctrl_y;
+        recs.push_back(q);
+
+        cur_x = end_x;
+        cur_y = end_y;
+    }
+}
+
+inline detail::ShapeLayer make_circle_layer(
+    double cx_px, double cy_px, double r_px,
+    Rgba fill, bool has_stroke, Rgba stroke, double stroke_px,
+    int num_arcs = 16
+) {
+    detail::ShapeLayer ly;
+    detail::FillStyle fs;
+    fs.kind = detail::FillStyle::Solid;
+    fs.rgba = fill;
+    ly.fills.push_back(fs);
+    int32_t ls = -1;
+    if (has_stroke && stroke_px > 0.0) {
+        detail::LineStyle ln;
+        ln.w = static_cast<uint16_t>(detail::py_round(stroke_px * 20.0));
+        ln.rgba = stroke;
+        ly.lines.push_back(ln);
+        ls = 1;
+    }
+    append_circle_contour(ly.recs, cx_px, cy_px, r_px, num_arcs, 1, -1, ls);
+    return ly;
+}
+
+inline detail::ShapeLayer make_glass_sheen_layer(double cx_px, double cy_px, double r_px, uint8_t alpha = 46) {
+    // Upper crescent arc inside the circular badge (smooth top glossy highlight)
+    double ri = r_px * 0.78;
+    double cy_top = cy_px - r_px * 0.04;
+    int32_t x_l = detail::py_round((cx_px - ri * 0.86) * 20.0);
+    int32_t y_l = detail::py_round((cy_top - ri * 0.14) * 20.0);
+    int32_t x_r = detail::py_round((cx_px + ri * 0.86) * 20.0);
+    int32_t y_r = y_l;
+    int32_t top_cx = detail::py_round(cx_px * 20.0);
+    int32_t top_cy = detail::py_round((cy_top - ri * 1.18) * 20.0);
+    int32_t bot_cx = detail::py_round(cx_px * 20.0);
+    int32_t bot_cy = detail::py_round((cy_top - ri * 0.56) * 20.0);
+
+    detail::ShapeLayer ly;
+    detail::FillStyle fs;
+    fs.kind = detail::FillStyle::Solid;
+    fs.rgba = {255, 255, 255, alpha};
+    ly.fills.push_back(fs);
+
+    detail::ShapeRec st;
+    st.t = 'S'; st.has_move = true; st.mx = x_l; st.my = y_l; st.f0 = 1;
+    detail::ShapeRec q1;
+    q1.t = 'Q';
+    q1.cdx = top_cx - x_l; q1.cdy = top_cy - y_l;
+    q1.adx = x_r - top_cx; q1.ady = y_r - top_cy;
+    detail::ShapeRec q2;
+    q2.t = 'Q';
+    q2.cdx = bot_cx - x_r; q2.cdy = bot_cy - y_r;
+    q2.adx = x_l - bot_cx; q2.ady = y_l - bot_cy;
+    ly.recs = {st, q1, q2};
+    return ly;
+}
+
+inline detail::ShapeLayer make_check_stroke_layer(
+    double cx_px, double cy_px, double r_px, Rgba col, double width_px, double off_x = 0.0, double off_y = 0.0
+) {
+    double s = r_px * 0.86;
+    int32_t x0 = detail::py_round((cx_px + off_x - s * 0.44) * 20.0);
+    int32_t y0 = detail::py_round((cy_px + off_y + s * 0.03) * 20.0);
+    int32_t x1 = detail::py_round((cx_px + off_x - s * 0.11) * 20.0);
+    int32_t y1 = detail::py_round((cy_px + off_y + s * 0.36) * 20.0);
+    int32_t x2 = detail::py_round((cx_px + off_x + s * 0.47) * 20.0);
+    int32_t y2 = detail::py_round((cy_px + off_y - s * 0.30) * 20.0);
+
+    detail::ShapeLayer ly;
+    detail::LineStyle ln;
+    ln.w = static_cast<uint16_t>(detail::py_round(width_px * 20.0));
+    ln.rgba = col;
+    ly.lines.push_back(ln);
+
+    detail::ShapeRec st;
+    st.t = 'S'; st.has_move = true; st.mx = x0; st.my = y0; st.f0 = 0; st.f1 = 0; st.ls = 1;
+    detail::ShapeRec l1; l1.t = 'L'; l1.dx = x1 - x0; l1.dy = y1 - y0;
+    detail::ShapeRec l2; l2.t = 'L'; l2.dx = x2 - x1; l2.dy = y2 - y1;
+    ly.recs = {st, l1, l2};
+    return ly;
+}
+
+inline void append_hd_badge(detail::Shape& sh, double cx_px, double cy_px, double r_px, const ResolvedStyle& st) {
+    if (st.pip_style == "diamond") {
+        sh.layers.push_back(detail::make_diamond_layer(cx_px, cy_px, r_px * 0.94, st.badge_bg, st.badge_rim, 1.65));
+        sh.layers.push_back(detail::make_check_layer(cx_px, cy_px + 0.3, r_px * 0.68, st.badge_fg, 2.35));
+        detail::expand_bounds(sh.bounds, cx_px - r_px - 2.0, cx_px + r_px + 2.0, cy_px - r_px - 2.0, cy_px + r_px + 2.0);
+        return;
+    }
+    // 1. Soft translucent outer drop shadow
+    sh.layers.push_back(make_circle_layer(cx_px + 0.45, cy_px + 0.95, r_px + 1.15, {0, 0, 0, 102}, false, {}, 0.0, 16));
+    // 2. Deep-navy pill disc + razor-clean concentric glowing accent rim
+    sh.layers.push_back(make_circle_layer(cx_px, cy_px, r_px, st.badge_bg, true, st.badge_rim, 1.55, 16));
+    // 3. Subtle upper inner glass sheen arc
+    sh.layers.push_back(make_glass_sheen_layer(cx_px, cy_px, r_px, 46));
+    // 4. Tiny dark backing shadow under checkmark + razor-crisp checkmark glyph
+    sh.layers.push_back(make_check_stroke_layer(cx_px, cy_px, r_px, {0, 0, 0, 145}, 2.65, 0.25, 0.55));
+    sh.layers.push_back(make_check_stroke_layer(cx_px, cy_px, r_px, st.badge_fg, 2.25, 0.0, 0.0));
+    detail::expand_bounds(sh.bounds, cx_px - r_px - 2.5, cx_px + r_px + 2.8, cy_px - r_px - 2.5, cy_px + r_px + 3.0);
+}
+
+inline void upgrade_to_shape3(detail::Shape& sh) {
+    if (sh.ver == 2 || sh.ver == 1) {
+        sh.ver = 3;
+        sh.tid = 32; // DefineShape3 (full RGBA support!)
+    }
+}
+
+inline std::vector<uint8_t> encode_shape_unbounded(const detail::Shape& sh) {
+    std::vector<std::vector<int>> ex(sh.layers.size());
+    std::vector<std::vector<int>> mx(sh.layers.size());
+    for (size_t i = 0; i < sh.layers.size(); ++i) {
+        ex[i].assign(sh.layers[i].recs.size(), 0);
+        mx[i].assign(sh.layers[i].recs.size(), 0);
+    }
+    return detail::build_shape_bytes(sh, ex, mx);
+}
+
+inline void recolor_shape_fills(detail::Shape& sh, const std::vector<ColorPair>& cmap) {
+    if (cmap.empty()) return;
+    for (auto& ly : sh.layers)
+        for (auto& f : ly.fills)
+            if (f.kind == detail::FillStyle::Solid) detail::remap_rgba(f.rgba, cmap);
+}
+
+struct TagReplacement {
+    size_t hpos = 0;
+    size_t end_pos = 0;
+    uint16_t tid = 0;
+    std::vector<uint8_t> payload;
+};
+
+inline void write_tag_header(std::vector<uint8_t>& out, uint16_t tid, uint32_t len) {
+    if (len < 0x3Fu) {
+        uint16_t tc = static_cast<uint16_t>((tid << 6) | len);
+        out.push_back(static_cast<uint8_t>(tc & 0xFFu));
+        out.push_back(static_cast<uint8_t>((tc >> 8) & 0xFFu));
+    } else {
+        uint16_t tc = static_cast<uint16_t>((tid << 6) | 0x3Fu);
+        out.push_back(static_cast<uint8_t>(tc & 0xFFu));
+        out.push_back(static_cast<uint8_t>((tc >> 8) & 0xFFu));
+        out.push_back(static_cast<uint8_t>(len & 0xFFu));
+        out.push_back(static_cast<uint8_t>((len >> 8) & 0xFFu));
+        out.push_back(static_cast<uint8_t>((len >> 16) & 0xFFu));
+        out.push_back(static_cast<uint8_t>((len >> 24) & 0xFFu));
+    }
+}
+
+inline void apply_tag_replacements(std::vector<uint8_t>& buf, std::vector<TagReplacement>& reps) {
+    if (reps.empty()) return;
+    std::sort(reps.begin(), reps.end(), [](const TagReplacement& a, const TagReplacement& b) {
+        return a.hpos < b.hpos;
+    });
+    std::vector<uint8_t> out;
+    out.reserve(buf.size() + 2048);
+    size_t cur = 0;
+    for (const auto& r : reps) {
+        if (r.hpos < cur || r.end_pos > buf.size()) continue;
+        out.insert(out.end(), buf.begin() + static_cast<ptrdiff_t>(cur), buf.begin() + static_cast<ptrdiff_t>(r.hpos));
+        write_tag_header(out, r.tid, static_cast<uint32_t>(r.payload.size()));
+        out.insert(out.end(), r.payload.begin(), r.payload.end());
+        cur = r.end_pos;
+    }
+    out.insert(out.end(), buf.begin() + static_cast<ptrdiff_t>(cur), buf.end());
+    uint32_t flen = static_cast<uint32_t>(out.size());
+    out[4] = static_cast<uint8_t>(flen & 0xFFu);
+    out[5] = static_cast<uint8_t>((flen >> 8) & 0xFFu);
+    out[6] = static_cast<uint8_t>((flen >> 16) & 0xFFu);
+    out[7] = static_cast<uint8_t>((flen >> 24) & 0xFFu);
+    buf.swap(out);
+}
+
+inline bool build_hd_face_circle(
+    const uint8_t* buf, size_t size,
+    const std::unordered_map<uint16_t, detail::DefInfo>& defs,
+    uint16_t cid, const ResolvedStyle& st, bool is_hard,
+    std::vector<TagReplacement>& reps
+) {
+    auto it = defs.find(cid);
+    if (it == defs.end()) return false;
+    const auto& d = it->second;
+    detail::Shape sh;
+    if (!detail::parse_shape_layers(buf, size, d, sh)) return false;
+
+    upgrade_to_shape3(sh);
+    recolor_shape_fills(sh, is_hard ? st.hard_map : st.prof_map);
+
+    // Fine crisp uniform outline on L0 (zero lumpy overhang!)
+    double spx = is_hard ? st.hard_stroke_px : st.stroke_px;
+    if (spx > 0.0 && st.has_stroke && !sh.layers.empty() && !sh.layers[0].recs.empty()) {
+        detail::LineStyle ln;
+        ln.w = static_cast<uint16_t>(detail::py_round(spx * 20.0));
+        ln.rgba = st.stroke_rgba;
+        sh.layers[0].lines = {ln};
+        sh.layers[0].recs[0].ls = 1;
+        double pad = spx * 0.65;
+        detail::expand_bounds(sh.bounds, -25.0 - pad, 25.0 + pad, -25.0 - pad, 25.0 + pad);
+    }
+
+    // Keep L1 smooth crescent shade & enhance L2 glossy upper-left crest highlight!
+    if (!is_hard && st.has_crest && sh.layers.size() >= 3 && !sh.layers[2].fills.empty()) {
+        sh.layers[2].fills[0].rgba = st.crest_rgba;
+    }
+
+    // Append HD circular pill badge (or legacy diamond) as new crisp RGBA layers
+    if (!is_hard && st.add_pip) {
+        append_hd_badge(sh, 18.2, 17.6, 9.2, st);
+    }
+
+    auto payload = encode_shape_unbounded(sh);
+    reps.push_back({d.hpos, d.pos + d.len, sh.tid, std::move(payload)});
+    return true;
+}
+
+inline bool build_hd_static_composed(
+    const uint8_t* buf, size_t size,
+    const std::unordered_map<uint16_t, detail::DefInfo>& defs,
+    uint16_t cid, const ResolvedStyle& st, bool is_hard,
+    std::vector<TagReplacement>& reps
+) {
+    auto it = defs.find(cid);
+    if (it == defs.end()) return false;
+    const auto& d = it->second;
+    detail::Shape sh;
+    if (!detail::parse_shape_layers(buf, size, d, sh)) return false;
+
+    // Upgrade DefineShape2 -> DefineShape3 so soft drop shadows & glossy badge sheen work natively!
+    upgrade_to_shape3(sh);
+    recolor_shape_fills(sh, is_hard ? st.hard_map : st.prof_map);
+
+    // L0 is already a dark outer halo around the head/horns — keep ALL original curves intact
+    // and add only a sleek fine edge contour (zero double-thick blobbing!).
+    double spx = is_hard ? st.hard_stroke_px : st.stroke_px;
+    if (spx > 0.0 && st.has_stroke && !sh.layers.empty() && !sh.layers[0].fills.empty() && !sh.layers[0].recs.empty()) {
+        Rgba rim_col{st.stroke_rgba.r, st.stroke_rgba.g, st.stroke_rgba.b, 244};
+        sh.layers[0].fills[0].rgba = rim_col;
+        double fine_w = std::clamp(spx * 0.58, 0.50, 1.40);
+        detail::LineStyle ln;
+        ln.w = static_cast<uint16_t>(detail::py_round(fine_w * 20.0));
+        ln.rgba = rim_col;
+        sh.layers[0].lines = {ln};
+        sh.layers[0].recs[0].ls = 1;
+        double pad = fine_w * 0.65;
+        detail::expand_bounds(sh.bounds, sh.bounds.xmin / 20.0 - pad, sh.bounds.xmax / 20.0 + pad,
+                              sh.bounds.ymin / 20.0 - pad, sh.bounds.ymax / 20.0 + pad);
+    }
+
+    if (!is_hard && st.add_pip) {
+        append_hd_badge(sh, 18.0, 17.2, 9.4, st);
+    }
+
+    auto payload = encode_shape_unbounded(sh);
+    reps.push_back({d.hpos, d.pos + d.len, sh.tid, std::move(payload)});
+    return true;
+}
+
+inline bool build_hd_emoji_ring(
+    const uint8_t* buf, size_t size,
+    const std::unordered_map<uint16_t, detail::DefInfo>& defs,
+    uint16_t cid, const ResolvedStyle& st, bool is_hard,
+    std::vector<TagReplacement>& reps
+) {
+    auto it = defs.find(cid);
+    if (it == defs.end()) return false;
+    const auto& d = it->second;
+    detail::Shape sh;
+    if (!detail::parse_shape_layers(buf, size, d, sh)) return false;
+
+    upgrade_to_shape3(sh);
+    recolor_shape_fills(sh, is_hard ? st.hard_map : st.prof_map);
+
+    double spx = is_hard ? st.hard_stroke_px : st.stroke_px;
+    if (spx > 0.0 && st.has_stroke && !sh.layers.empty() && !sh.layers[0].fills.empty() && !sh.layers[0].recs.empty()) {
+        Rgba rim_col{st.stroke_rgba.r, st.stroke_rgba.g, st.stroke_rgba.b, 244};
+        sh.layers[0].fills[0].rgba = rim_col;
+        double fine_w = std::clamp(spx * 0.58, 0.50, 1.40);
+        detail::LineStyle ln;
+        ln.w = static_cast<uint16_t>(detail::py_round(fine_w * 20.0));
+        ln.rgba = rim_col;
+        sh.layers[0].lines = {ln};
+        sh.layers[0].recs[0].ls = 1;
+        double pad = fine_w * 0.65;
+        detail::expand_bounds(sh.bounds, sh.bounds.xmin / 20.0 - pad, sh.bounds.xmax / 20.0 + pad,
+                              sh.bounds.ymin / 20.0 - pad, sh.bounds.ymax / 20.0 + pad);
+    }
+
+    if (!is_hard && st.add_pip) {
+        append_hd_badge(sh, 44.0, 36.8, 9.4, st);
+    }
+
+    auto payload = encode_shape_unbounded(sh);
+    reps.push_back({d.hpos, d.pos + d.len, sh.tid, std::move(payload)});
+    return true;
+}
+
+} // namespace hd
+
+inline PatchStats patch_gfx_hd(std::vector<uint8_t>& buf, const ResolvedStyle& st) {
+    PatchStats ps;
+    if (!st.enabled || buf.size() < 32 || buf[0] != 'G' || buf[1] != 'F' || buf[2] != 'X') return ps;
+
+    std::unordered_map<uint16_t, detail::DefInfo> defs;
+    std::unordered_map<uint16_t, std::string> syms;
+    detail::build_index(buf.data(), buf.size(), defs, syms);
+
+    uint16_t tc_cid = detail::find_sym(syms, "TemperamentComp_VIEW", true);
+    uint16_t prof_blip = detail::find_sym(syms, "BlipTemperament05_VIEW", false);
+    uint16_t hard_blip = detail::find_sym(syms, "BlipTemperament04_VIEW", false);
+
+    std::vector<hd::TagReplacement> reps;
+
+    if (tc_cid != 0) {
+        ps.recognized = true;
+        ps.movie_kind = "hud.gfx";
+        std::set<uint16_t> prof_tc = detail::transitive_shapes(buf.data(), buf.size(), defs, tc_cid, 8);
+        auto p12 = detail::transitive_shapes(buf.data(), buf.size(), defs, tc_cid, 12);
+        prof_tc.insert(p12.begin(), p12.end());
+
+        std::set<uint16_t> other_tc;
+        for (int fr = 0; fr < 23; ++fr) {
+            if (fr == 8 || fr == 12) continue;
+            auto s = detail::transitive_shapes(buf.data(), buf.size(), defs, tc_cid, fr);
+            other_tc.insert(s.begin(), s.end());
+        }
+        std::set<uint16_t> hard_tc;
+        for (int fr : {4, 7, 11, 16}) {
+            auto s = detail::transitive_shapes(buf.data(), buf.size(), defs, tc_cid, fr);
+            hard_tc.insert(s.begin(), s.end());
+        }
+        std::set<uint16_t> other_no_h;
+        for (int fr = 0; fr < 23; ++fr) {
+            if (fr == 4 || fr == 7 || fr == 11 || fr == 16) continue;
+            auto s = detail::transitive_shapes(buf.data(), buf.size(), defs, tc_cid, fr);
+            other_no_h.insert(s.begin(), s.end());
+        }
+
+        uint16_t pos_cid = detail::find_sym(syms, ".BlipEmojiTemperamentPositive", true);
+        uint16_t vpos_cid = detail::find_sym(syms, ".BlipEmojiTemperamentVeryPositive", true);
+        uint16_t sneg_cid = detail::find_sym(syms, ".BlipEmojiTemperamentSmallNegative", true);
+        auto pos_sh = pos_cid ? detail::transitive_shapes(buf.data(), buf.size(), defs, pos_cid) : std::set<uint16_t>{};
+        auto vpos_sh = vpos_cid ? detail::transitive_shapes(buf.data(), buf.size(), defs, vpos_cid) : std::set<uint16_t>{};
+        auto sneg_sh = sneg_cid ? detail::transitive_shapes(buf.data(), buf.size(), defs, sneg_cid) : std::set<uint16_t>{};
+
+        std::set<uint16_t> prof_all, hard_all;
+        for (uint16_t c : prof_tc) if (!other_tc.count(c)) prof_all.insert(c);
+        for (uint16_t c : pos_sh)  if (!sneg_sh.count(c)) prof_all.insert(c);
+        for (uint16_t c : vpos_sh) if (!sneg_sh.count(c)) prof_all.insert(c);
+        for (uint16_t c : hard_tc) if (!other_no_h.count(c)) hard_all.insert(c);
+        for (uint16_t c : sneg_sh) if (!pos_sh.count(c) && !vpos_sh.count(c)) hard_all.insert(c);
+
+        // Recolor all unshared shapes in place first (fast, preserves untouched tags!)
+        ps.recolored_slots += detail::recolor_shapes_inplace(buf.data(), buf.size(), defs, prof_all, st.prof_map);
+        ps.recolored_slots += detail::recolor_shapes_inplace(buf.data(), buf.size(), defs, hard_all, st.hard_map);
+
+        // Upgrade key unshared vector silhouettes to crisp HD DefineShape3 tags
+        if (st.add_pip || st.stroke_px > 0.0 || st.has_crest) {
+            if (hd::build_hd_face_circle(buf.data(), buf.size(), defs, 1750, st, false, reps)) ps.edited_shapes.push_back(1750);
+            if (hd::build_hd_static_composed(buf.data(), buf.size(), defs, 1813, st, false, reps)) ps.edited_shapes.push_back(1813);
+            if (hd::build_hd_emoji_ring(buf.data(), buf.size(), defs, 742, st, false, reps)) ps.edited_shapes.push_back(742);
+        }
+        if (st.hard_stroke_px > 0.0) {
+            if (hd::build_hd_face_circle(buf.data(), buf.size(), defs, 1723, st, true, reps)) ps.edited_shapes.push_back(1723);
+            if (hd::build_hd_emoji_ring(buf.data(), buf.size(), defs, 1, st, true, reps)) ps.edited_shapes.push_back(1);
+        }
+        hd::apply_tag_replacements(buf, reps);
+        ps.modified = (ps.recolored_slots > 0 || !ps.edited_shapes.empty());
+        return ps;
+    }
+
+    if (prof_blip != 0 && hard_blip != 0) {
+        ps.recognized = true;
+        const bool is_gen = (defs.count(212) && defs.count(215) && buf.size() == 314641u);
+        ps.movie_kind = is_gen ? "generic_movie.gfx" : "map_scripted_movie.gfx";
+
+        auto prof_sh = detail::transitive_shapes(buf.data(), buf.size(), defs, prof_blip);
+        auto hard_sh = detail::transitive_shapes(buf.data(), buf.size(), defs, hard_blip);
+        std::set<uint16_t> prof_uniq, hard_uniq;
+        for (uint16_t c : prof_sh) if (!hard_sh.count(c)) prof_uniq.insert(c);
+        for (uint16_t c : hard_sh) if (!prof_sh.count(c)) hard_uniq.insert(c);
+
+        ps.recolored_slots += detail::recolor_shapes_inplace(buf.data(), buf.size(), defs, prof_uniq, st.prof_map);
+        ps.recolored_slots += detail::recolor_shapes_inplace(buf.data(), buf.size(), defs, hard_uniq, st.hard_map);
+
+        uint16_t p_static = is_gen ? 212 : 642;
+        uint16_t p_face   = is_gen ? 215 : 644;
+        uint16_t h_static = is_gen ? 1282 : 623;
+        uint16_t h_face   = is_gen ? 1284 : 626;
+        if (!is_gen && (!defs.count(p_static) || !defs.count(p_face))) {
+            p_static = 212; p_face = 215; h_static = 1282; h_face = 1284;
+        }
+        if (st.add_pip || st.stroke_px > 0.0 || st.has_crest) {
+            if (prof_uniq.count(p_static) && hd::build_hd_static_composed(buf.data(), buf.size(), defs, p_static, st, false, reps))
+                ps.edited_shapes.push_back(p_static);
+            if (prof_uniq.count(p_face) && hd::build_hd_face_circle(buf.data(), buf.size(), defs, p_face, st, false, reps))
+                ps.edited_shapes.push_back(p_face);
+        }
+        if (st.hard_stroke_px > 0.0) {
+            if (hard_uniq.count(h_static) && hd::build_hd_static_composed(buf.data(), buf.size(), defs, h_static, st, true, reps))
+                ps.edited_shapes.push_back(h_static);
+            if (hard_uniq.count(h_face) && hd::build_hd_face_circle(buf.data(), buf.size(), defs, h_face, st, true, reps))
+                ps.edited_shapes.push_back(h_face);
+        }
+        hd::apply_tag_replacements(buf, reps);
+        ps.modified = (ps.recolored_slots > 0 || !ps.edited_shapes.empty());
+        return ps;
+    }
+
+    return ps;
+}
+
 } // namespace ccp::swf
