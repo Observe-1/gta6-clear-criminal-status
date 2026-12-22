@@ -550,7 +550,7 @@ void load_system_xinput() {
 } // namespace
 
 VISE_PLUGIN_ENTRY(const vise_host_api_v1* host, vise_plugin_info_v1* info) {
-    if (!host || !info || info->size < sizeof(vise_plugin_info_v1)) {
+    if (!host || !info) {
         return VISE_ERR_INVALID_ARG;
     }
     if (!host_has_abi_1_6(host)) {
@@ -559,11 +559,12 @@ VISE_PLUGIN_ENTRY(const vise_host_api_v1* host, vise_plugin_info_v1* info) {
 
     g_host = host;
 
+    info->size      = sizeof(vise_plugin_info_v1);
     info->abi_major = VISE_ABI_MAJOR;
     info->abi_minor = 6;
-    info->name    = {kPluginName, std::strlen(kPluginName)};
-    info->version = {kPluginVersion, std::strlen(kPluginVersion)};
-    info->author  = {kPluginAuthor, std::strlen(kPluginAuthor)};
+    info->name      = {kPluginName, std::strlen(kPluginName)};
+    info->version   = {kPluginVersion, std::strlen(kPluginVersion)};
+    info->author    = {kPluginAuthor, std::strlen(kPluginAuthor)};
 
     int32_t has_hooks = 0;
     const char* cap_hooks = "hooks";

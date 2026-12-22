@@ -214,6 +214,7 @@ This compiles `dist\ClearerCriminalProfile.asi` (statically linked; depends only
 ## Changelog
 
 ### `v0.5.0`
+- Fixed `vise_plugin_init` returning `invalid_arg` on VISE 0.9.1 when the host passes a zero-initialized `vise_plugin_info_v1` struct (`info->size` is now treated as an output field and populated by the plugin).
 - Simplified default Installation instructions: just drop `ClearerCriminalProfile.asi` into `plugins\`; defaults apply automatically and `settings.json` only needs editing for optional customization.
 - Updated release packaging and mod-site listings.
 
