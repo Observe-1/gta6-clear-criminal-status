@@ -175,22 +175,7 @@ inline void apply_preset(const std::string& name, ResolvedStyle& st) {
         st.badge_bg = {7, 17, 31, 250};
         st.badge_rim = {125, 211, 252, 255};
         st.badge_fg = {248, 250, 252, 255};
-    } else if (n == "colorblind_okabe_ito" || n == "colorblind" || n == "okabe_ito" || n == "3") {
-        st.preset_name = "colorblind_okabe_ito";
-        st.prof_map = make_prof_map({86,180,233}, {194,231,251}, {135,204,243}, {0,114,178}, {0,82,130});
-        st.hard_map = make_hard_map({232,122,43}, {245,166,108}, {213,94,0}, {155,65,0});
-        st.add_pip = true;
-        st.pip_style = "circle";
-        st.has_stroke = true;
-        st.stroke_rgba = {7, 11, 20, 248};
-        st.stroke_px = 2.3;
-        st.hard_stroke_px = 2.3;
-        st.has_crest = true;
-        st.crest_rgba = {224, 244, 255, 165};
-        st.badge_bg = {7, 11, 20, 252};
-        st.badge_rim = {135, 204, 243, 255};
-        st.badge_fg = {255, 255, 255, 255};
-    } else if (n == "emerald_green" || n == "emerald" || n == "green" || n == "4") {
+    } else if (n == "emerald_green" || n == "emerald" || n == "green" || n == "3") {
         st.preset_name = "emerald_green";
         st.prof_map = make_prof_map({52,211,153}, {167,243,208}, {110,231,183}, {5,150,105}, {4,120,87});
         st.hard_map.clear();
@@ -230,7 +215,6 @@ inline std::string default_settings_json() {
   "available_presets": [
     "color_only",
     "color_plus_pip",
-    "colorblind_okabe_ito",
     "emerald_green",
     "custom"
   ],

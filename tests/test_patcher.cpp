@@ -232,10 +232,9 @@ int main(int argc, char** argv) {
     };
     struct PresetMap { const char* preset; const char* folder; };
     const PresetMap presets[] = {
-        {"color_only",           "01_ColorOnly_IceBlue"},
-        {"color_plus_pip",       "02_ColorPlusPip_IceBlue_Recommended"},
-        {"colorblind_okabe_ito", "03_Colorblind_OkabeIto"},
-        {"emerald_green",        "04_Emerald_Green_Bonus"},
+        {"color_only",     "01_ColorOnly_IceBlue"},
+        {"color_plus_pip", "02_ColorPlusPip_IceBlue_Recommended"},
+        {"emerald_green",  "04_Emerald_Green_Bonus"},
     };
 
     for (const auto& pm : presets) {
@@ -245,9 +244,6 @@ int main(int argc, char** argv) {
         st.pip_style = "diamond";
         if (std::string(pm.preset) == "color_only") {
             st.has_stroke = false; st.stroke_px = 0.0; st.has_crest = false;
-        } else if (std::string(pm.preset) == "colorblind_okabe_ito") {
-            st.stroke_rgba = {9, 13, 22, 255}; st.stroke_px = 4.2; st.hard_stroke_px = 4.2;
-            st.crest_rgba = {224, 244, 255, 215}; st.badge_bg = {9, 13, 22, 255};
         } else if (std::string(pm.preset) == "emerald_green") {
             st.stroke_rgba = {6, 32, 25, 248}; st.stroke_px = 2.8;
             st.crest_rgba = {209, 250, 229, 200}; st.badge_bg = {6, 32, 25, 255};
@@ -349,7 +345,7 @@ int main(int argc, char** argv) {
                 std::ofstream ofs(hd_dump_dir / pm.folder / f.name, std::ios::binary | std::ios::trunc);
                 ofs.write(reinterpret_cast<const char*>(buf.data()), static_cast<std::streamsize>(buf.size()));
             }
-            std::cout << "[PASS] v0.3 HD DefineShape3 OK: " << pm.preset << " / " << f.name
+            std::cout << "[PASS] v0.4 HD DefineShape3 OK: " << pm.preset << " / " << f.name
                       << " (" << orig_sz << " -> " << buf.size() << " B, tags=" << tags.size()
                       << ", shapes=" << stats.edited_shapes.size() << ")\n";
         }

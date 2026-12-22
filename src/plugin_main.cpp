@@ -22,7 +22,7 @@
 namespace {
 
 constexpr const char* kPluginName    = "ClearerCriminalProfile";
-constexpr const char* kPluginVersion = "0.3.0";
+constexpr const char* kPluginVersion = "0.4.0";
 constexpr const char* kPluginAuthor  = "Observe-1";
 
 // GTA VI 1.0.2.1 Xbox Series / VODKA build constants (verified by disassembly)
@@ -628,7 +628,7 @@ VISE_PLUGIN_ENTRY(const vise_host_api_v1* host, vise_plugin_info_v1* info) {
     }
 
     log_msg(VISE_LOG_INFO,
-            std::string("v0.3.0 active — hd_icon_hook=ok reason_hooks=[delta=") + (h_delta ? "ok" : "skip") +
+            std::string("v0.4.0 active — hd_icon_hook=ok reason_hooks=[delta=") + (h_delta ? "ok" : "skip") +
             ",ui=" + (h_ui ? "ok" : "skip") +
             ",evt=" + (h_evt ? "ok" : "skip") +
             "] overlay=" + (ov_ok ? "ok" : "unavailable") +

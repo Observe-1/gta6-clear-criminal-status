@@ -1,84 +1,93 @@
-# Clearer Criminal Profile (`gta6-clear-criminal-status`)
+<div align="center">
 
-![Clearer Criminal Profile v0.3 HD Vector Icons Lineup](previews/hd_icons_lineup.png)
+# Clearer Criminal Profile
 
-A lightweight, configurable native **VISE `.asi` plugin** for **Grand Theft Auto VI (1.0.2.1 Xbox Series — VODKA & LarpMoreBetter)** that:
+**Distinct HD Professional icons + faded reason overlay for Grand Theft Auto VI**
 
-1. **HD Professional Icons (v0.3.0):** Upgrades the **Professional** (and optional **Hardened**) Scaleform GFx vector shapes in memory from `DefineShape2` to **`DefineShape3` (full RGBA)** with **zero destructive curve simplification**, a sleek fine rim contour (eliminating lumpy horns on menu badges), a glassy upper-left crest highlight, and a **16-arc silk-smooth circular checkmark pill badge** with a soft drop shadow and subtle upper glass sheen.
-2. **Faded Reason Overlay (v0.2.0+):** Every time the Criminal Profile icon appears (automatic shift/event pop-up or holding **D-pad Right**), displays a **small list in faded text** right above the bottom-right icon explaining *why* that icon appeared.
+[![Version](https://img.shields.io/badge/version-v0.4.0-38BDF8?style=flat-square)](https://github.com/Observe-1/gta6-clear-criminal-status/releases)
+[![Game Build](https://img.shields.io/badge/GTA%20VI-1.0.2.1-F97316?style=flat-square)](#compatibility)
+[![Runners](https://img.shields.io/badge/VODKA%20%7C%20LarpMoreBetter-VISE%20ABI%201.6%2B-34D399?style=flat-square)](#compatibility)
+[![Format](https://img.shields.io/badge/plugin-.asi%20%28in--memory%29-0F172A?style=flat-square)](#how-it-works)
 
-- **Zero RPF replacement** — never modifies `game\data.rpf` and needs no 481 MB `mods\g\data.rpf` copy.
-- **Works on both VODKA and LarpMoreBetter (LMB 0.8.1)** — both run VISE `0.9.1` (ABI `1.10`).
-- **Fully configurable via `settings.json`** — live hot-reload for overlay settings & custom `reason_labels` every 2 seconds.
-- **Preserves vanilla art & animations** — keeps the upward head-nod animation, `DoABC` bytecode, `input_icons.gfx` (TrueKeys), and Violent / Psycho / Irredeemable untouched.
+![Clearer Criminal Profile v0.4 HD Vector Icons Lineup](previews/hd_icons_lineup.png)
+
+</div>
+
+---
+
+## Why This Mod Exists
+
+In vanilla **Grand Theft Auto VI**, the **Professional** (warm yellow) and **Hardened** (orange) Criminal Profile pop-up icons share nearly identical silhouettes and sit right next to each other on the warm color spectrum. During tense getaways or missions, it is easy to confuse them at a glance.
+
+**Clearer Criminal Profile** fixes that cleanly—without cluttering your HUD or touching any game archive on disk:
+
+- **Distinct HD Professional Icons** — Moves Professional off the warm yellow spectrum onto crisp **Ice Blue (`#38BDF8`)** (or optional **Emerald Green `#34D399`**), adds a sleek **16-arc circular checkmark badge** with soft shadow and subtle glass sheen, and upgrades the modified Scaleform vector shapes to **`DefineShape3` (full RGBA)** in memory with zero curve loss.
+- **Faded Reason Overlay** — Whenever the Criminal Profile icon appears (automatic shift/event pop-up or holding **D-pad Right**), displays a small, unobtrusive list in faded text right above the bottom-right icon explaining why it appeared.
+- **Configurable via `settings.json`** — Switch presets, customize every hex color, toggle the badge/border, switch between the HD circular badge and legacy diamond, or tune overlay timing, opacity, and labels.
+- **Zero RPF Replacement** — Leaves `data.rpf` untouched. Patches `hud.gfx`, `generic_movie.gfx`, and `map_scripted_movie.gfx` once in RAM as Scaleform loads them.
+- **Vanilla-First** — Preserves the upward head-nod animation, `DoABC` bytecode, `input_icons.gfx` (TrueKeys), **Hardened**, **Violent**, **Psycho**, and **Irredeemable**.
 
 ---
 
 ## Previews
 
-### v0.3 HD Vector Icons — Side-by-Side Matrix
-HUD idle, Menu/Map badge, Pop-Up Emoji Ring, and real 40 px HUD scale (6×–8× supersampled from the live C++ `DefineShape3` output):
+### Side-by-Side Comparison Matrix
+Rendered directly from the live C++ `DefineShape3` output (6×–8× supersampled) across HUD, Menu/Map badge, Pop-Up Emoji ring, and real 40 px HUD scale:
 
-![Comparison of all Clearer Criminal Profile v0.3 HD variants](previews/comparison_all_variants.png)
+![Side-by-side comparison matrix](previews/comparison_all_variants.png)
 
-### v0.3 HD Icon + Faded Reason Overlay
-Displays faded recent factors right above GTA VI's bottom-right Criminal Profile icon on automatic notifications and D-pad Right holds:
+### Faded Reason Overlay
+Appears softly above GTA VI's bottom-right Criminal Profile icon on automatic notifications and D-pad Right holds:
 
-![v0.3 HD icon with faded reason overlay preview](previews/v02_reason_overlay_preview.png)
+![Faded reason overlay preview](previews/reason_overlay_preview.png)
 
-### Visibility Across Vice City Backgrounds
-Contrast over Vice City Sky, Sunny Beach, Neon Night, and Dark Pause UI:
-
-![Visibility across bright and neon backgrounds](previews/visibility_backgrounds.png)
-
-### Colorblind Simulation
-Normal, Protanopia, Deuteranopia, Tritanopia, and Grayscale simulation (Machado et al. 2009):
-
-![Colorblind simulation comparison](previews/colorblind_simulation.png)
-
-### Upward Head-Nod Animation Preservation
-Frame strip confirming the 16-arc HD badge stays anchored cleanly with zero wobble:
+### Upward Head-Nod Animation
+Frame strip confirming the circular checkmark badge tracks cleanly with the vanilla head-nod animation:
 
 ![Upward head-nod animation frames](previews/animation_nod_frames.png)
 
 ---
 
-## Icon Presets
+## Presets
 
-| Preset (`settings.json`) | Name | Professional Palette | Hardened Palette | Silhouette & Border |
+| Preset (`settings.json`) | Style | Professional Palette | Hardened | Silhouette & Rim |
 |---|---|---|---|---|
-| `color_only` | **Color-Only (Purist)** | Ice Blue `#38BDF8` / `#0284C7` horns | Vanilla | Fine crisp `0.9 px` rim + subtle crest highlight |
-| `color_plus_pip` | **HD Color + Pill Badge (Recommended)** | Ice Blue `#38BDF8` / `#0284C7` horns | Vanilla | 16-arc circular navy badge, glowing `#7DD3FC` rim, soft shadow, glass sheen, white check + `1.45 px` fine rim |
-| `colorblind_okabe_ito` | **Colorblind High-Contrast** | Okabe-Ito Sky Blue `#56B4E9` / `#0072B2` | Okabe-Ito Vermilion `#E87A2B` / `#D55E00` | HD circular checkmark badge on Professional + crisp `2.3 px` `#070B14` border on both |
-| `emerald_green` | **Emerald Green + Pill Badge** | Emerald `#34D399` / `#059669` horns | Vanilla | HD circular checkmark badge with `#6EE7B7` rim, mint crest highlight + `1.45 px` rim |
-| `custom` | **Custom Hex Palette** | Your hex values | Your hex values | Choose `"style": "circle"` (HD) or `"diamond"` (legacy), custom colors & stroke |
+| `color_only` | **Color-Only (Purist)** | Ice Blue `#38BDF8` / `#0284C7` horns | Vanilla | Fine `0.9 px` contour + subtle crest highlight |
+| `color_plus_pip` *(default)* | **HD Ice Blue + Badge** | Ice Blue `#38BDF8` / `#0284C7` horns | Vanilla | 16-arc circular badge, glowing `#7DD3FC` rim, soft shadow, glass sheen, white check + `1.45 px` rim |
+| `emerald_green` | **Emerald Green + Badge** | Emerald `#34D399` / `#059669` horns | Vanilla | 16-arc circular badge with `#6EE7B7` rim, mint crest highlight + `1.45 px` rim |
+| `custom` | **Custom** | Your hex colors | Optional override | `"circle"` or `"diamond"` badge, custom stroke & colors |
 
 ---
 
-## Installation (VODKA & LarpMoreBetter)
+## Installation
 
-Requires **VISE ABI 1.6+** (tested against VISE `0.9.1` / ABI `1.10` in both VODKA and LarpMoreBetter `0.8.1`).
+### Manual Install (Recommended for Release Downloads)
 
-### Option 1 — Quick Script (Deploys to Both)
+1. Download `ClearerCriminalProfile.asi` and (optionally) `settings.example.json` from the repo (`dist/ClearerCriminalProfile.asi`) or a release.
+2. Copy `ClearerCriminalProfile.asi` into your runner's `plugins` folder:
+   - **VODKA:** `%LOCALAPPDATA%\VODKA\plugins\`
+   - **LarpMoreBetter (LMB):** `<LarpMoreBetter>\bin\plugins\`
+3. *(Optional)* Copy `settings.example.json` to `plugins\ClearerCriminalProfile\settings.json`. If omitted, a default config is generated automatically on first launch.
+
+### PowerShell Script (from Source Checkout)
+
 ```powershell
-.\Install-Plugin.ps1                   # deploys to both VODKA and LARP
+.\Install-Plugin.ps1                   # deploys to both VODKA and LarpMoreBetter
 .\Install-Plugin.ps1 -Target vodka     # VODKA only
 .\Install-Plugin.ps1 -Target larp      # LarpMoreBetter only
 ```
-*(Pass `-ForceOverwriteSettings` when upgrading from an older version to add newly introduced `settings.json` keys like `pip.style`.)*
 
-### Option 2 — Manual Copy
-Copy `dist\ClearerCriminalProfile.asi` (and optionally `settings.example.json` renamed to `ClearerCriminalProfile\settings.json`) into:
-- **VODKA:** `%LOCALAPPDATA%\VODKA\plugins\`
-- **LarpMoreBetter (LMB):** `<LMB>\bin\plugins\` (e.g. `D:\GTA6\GTA6_install\LarpMoreBetter-0.8.1\LarpMoreBetter-0.8.1\bin\plugins\`)
+Use `-ForceOverwriteSettings` when upgrading if you want to refresh `settings.json` with newly added keys.
 
-To uninstall, run `.\Install-Plugin.ps1 -Uninstall` or delete `ClearerCriminalProfile.asi`. Safe to install, switch presets, or remove mid-playthrough.
+### Uninstall
+
+Delete `ClearerCriminalProfile.asi` from your `plugins` folder (or run `.\Install-Plugin.ps1 -Uninstall`). Safe to install, update, or remove mid-playthrough—saves are never touched.
 
 ---
 
 ## Configuration (`settings.json`)
 
-Default configuration (auto-generated at `plugins\ClearerCriminalProfile\settings.json`):
+Default file created at `plugins\ClearerCriminalProfile\settings.json`:
 
 ```json
 {
@@ -87,7 +96,6 @@ Default configuration (auto-generated at `plugins\ClearerCriminalProfile\setting
   "available_presets": [
     "color_only",
     "color_plus_pip",
-    "colorblind_okabe_ito",
     "emerald_green",
     "custom"
   ],
@@ -150,56 +158,79 @@ Default configuration (auto-generated at `plugins\ClearerCriminalProfile\setting
 }
 ```
 
-### Tips
-- **Badge style:** Set `"override_preset": true` and `"style": "diamond"` inside `"pip"` if you prefer the angular v0.1/v0.2 diamond over the v0.3 HD circular pill badge.
-- **Presets & custom icons:** Restart the game after changing icon colors/presets (GFx movies are patched when Scaleform loads them).
-- **Reason overlay (live hot-reload!):** Edits to `reason_overlay` and `reason_labels` reload automatically within 2 seconds in-game.
-- **Custom hash labels:** Set `"debug_log": true` and `"show_raw_hash": true` to log unseen engine `reason_hash` IDs to `vise.log`, then map them cleanly in `"reason_labels"`.
+### Quick Tips
+- **Changing icon styles:** Set `"preset"` to `color_only`, `color_plus_pip`, `emerald_green`, or `custom` (or set `"override_preset": true` on individual sections). Restart the game to re-patch GFx icons.
+- **Badge shape:** Set `"pip": { "override_preset": true, "style": "diamond" }` if you prefer the angular diamond badge.
+- **Live overlay hot-reload:** Changes to `reason_overlay`, `reason_labels`, and `debug_log` apply automatically within 2 seconds in-game.
+- **Overlay corner:** `"position"` supports `bottom_right` (default), `bottom_left`, `top_right`, and `top_left`.
+- **Keyboard check:** Set `"manual_check_vk"` to a Windows virtual-key code (e.g. `75` for `K`) to trigger the faded reason list from keyboard in addition to holding **D-pad Right**.
+- **Naming engine hashes:** Enable `"debug_log": true` and `"show_raw_hash": true` to log unseen `reason_hash` IDs to `vise.log`, then map friendly names in `"reason_labels"`:
+  ```json
+  "reason_labels": {
+    "0x12345678": "Spared fleeing witness"
+  }
+  ```
 
 ---
 
-## Building from Source
+## Compatibility
 
-Requires LLVM-MinGW (`clang++` on `PATH`, targeting `x86_64-w64-mingw32` UCRT).
-
-```powershell
-.\build.ps1
-```
-
-This compiles `dist\ClearerCriminalProfile.asi`, inspects PE exports (`vise_plugin_init`, `vise_plugin_shutdown`) and DLL imports, and runs the offline test suite (`tests\test_patcher.cpp`) covering:
-- `PatchedMemoryFile` ABI & refcounting
-- JSON parser, custom hex overrides, and v0.2/v0.3 `settings.json` options
-- `ReasonTracker` correlation, tier shift header, fade envelope, silent hash skip (`0x943FC5F5`), and manual D-pad Right check
-- **12/12 exact byte-for-byte legacy parity** (all 4 presets × 3 GFx movies)
-- **12/12 v0.3 HD `DefineShape3` round-trip validation** (header `FileLength` match, full SWF tag walk to `END` tag, and edited shape re-parse verification across all 4 presets × 3 movies)
-- Unrelated `blip.gfx` left untouched + dynamic custom purple palette patch
-
-To regenerate the 6×–8× supersampled preview sheets and hero lineup banner:
-```powershell
-python .\tools\render_v03_previews.py
-```
+- **Game Build:** Grand Theft Auto VI `1.0.2.1` (Xbox Series build, `COFF TimeDateStamp 0x6AF783D4`)
+- **Runners:** **VODKA** and **LarpMoreBetter (LMB 0.8.1+)** with **VISE ABI 1.6+** (tested against VISE `0.9.1` / ABI `1.10`)
+- **Compatible with:** Gameplay mods, weapon/combat mods, ReShade presets, audio mods, and **TrueKeys** (`input_icons.gfx` is never touched)
+- **Potential conflicts:** Plugins that hook the exact same Scaleform header reader (`RVA 0x01B93640`). The three reason-tracking hooks are non-fatal if another plugin already owns them.
 
 ---
 
 ## How It Works
 
-### HD In-Memory Vector Patcher (v0.3.0)
-1. Hooks Scaleform's SWF/GFx header reader (`RVA 0x01B93640`) via VISE `register_hook` (ABI 1.6), guarded by COFF timestamp `0x6AF783D4` and a 16-byte prologue check.
-2. Passes every non-target `.gfx` (including `input_icons.gfx` for TrueKeys) straight through untouched.
-3. For `hud.gfx`, `generic_movie.gfx`, and `map_scripted_movie.gfx`, splices rebuilt **`DefineShape3` (`tid=32`, full RGBA)** tags straight into the uncompressed in-memory `GFX*` stream and updates `FileLength` (`header[4..7]`), keeping 100% of Rockstar's original Bézier arcs intact (zero simplification), adding a fine uniform contour rim, and appending the 16-arc silk-smooth circular pill badge.
+### In-Memory HD Icon Patcher
+1. Installs a prologue-checked hook on Scaleform's SWF/GFx header reader (`RVA 0x01B93640`) via VISE `register_hook`.
+2. Passes all unrelated `.gfx` files straight through untouched.
+3. For `hud.gfx`, `generic_movie.gfx`, and `map_scripted_movie.gfx`, reads the uncompressed `GFX*` stream into memory, upgrades target unshared Temperament shapes from `DefineShape2` to **`DefineShape3` (full RGBA)** with zero curve simplification, updates `FileLength`, and hands Scaleform a refcounted `SF::MemoryFile`-compatible stream.
 
-### Faded Reason Overlay (v0.2.0+)
-1. Hooks `TEMP_DELTA_CORE` (`0x02848910`), `TEMP_UI_TRIGGER` (`0x05B679B0`), and `TEMP_EVT_CTOR` (`0x05CC9FE0`) (non-fatal if another plugin already claims one).
-2. Samples lightweight read-only natives at ~4 Hz on the script tick thread (`wanted_level`, `witnesses_active`, `law_aware`, `shooting`, `melee`, `stolen_vehicle`, `WAS_PED_KILLED_BY_STEALTH`/`TAKEDOWN`, and Temperament value/level/condition) to correlate unlabeled engine hashes into concise readable factors.
-3. Polls `System32\xinput1_4.dll` (`XInputGetState`) for **D-pad Right** hold (bypassing proxy `xinput1_4.dll`) and renders smoothly faded text via VISE's DX12 `register_hud` API.
+### Faded Reason Overlay
+1. Hooks `TEMP_DELTA_CORE` (`0x02848910`), `TEMP_UI_TRIGGER` (`0x05B679B0`), and `TEMP_EVT_CTOR` (`0x05CC9FE0`) to capture engine deltas, hashes, condition events, and HUD notification triggers (skipping silent `0x943FC5F5`).
+2. Samples lightweight read-only natives at ~4 Hz on the script tick thread (`wanted_level`, `witnesses_active`, `law_aware`, `shooting`, `melee`, `stolen_vehicle`, stealth/takedown kills, and Temperament value/level/condition) to correlate unlabeled hashes into readable reasons.
+3. Polls `System32\xinput1_4.dll` (`XInputGetState`) for **D-pad Right** holds and renders smoothly faded text via VISE's DX12 `register_hud` API.
 
-## Releases
+---
 
-- **`v0.1.0`** — Native VISE `.asi` icon replacer + `settings.json` + preview sheets.
-- **`v0.2.0`** — Faded reason-text overlay on automatic icon pop-ups and D-pad Right holds, live hot-reload, and `reason_labels` hash overrides.
-- **`v0.3.0`** — HD `DefineShape3` vector overhaul (zero curve simplification, 16-arc circular pill badge with shadow & sheen, fine uniform rims), 6×–8× supersampled README hero lineup banner, and dual deployment to VODKA & LarpMoreBetter.
+## Building from Source
+
+Requires **LLVM-MinGW** (`clang++` on `PATH`, targeting `x86_64-w64-mingw32` UCRT).
+
+```powershell
+.\build.ps1
+```
+
+This compiles `dist\ClearerCriminalProfile.asi` (statically linked; depends only on `KERNEL32.dll`, `USER32.dll`, and Windows UCRT), verifies PE exports (`vise_plugin_init`, `vise_plugin_shutdown`), and runs the offline test suite (`tests\test_patcher.cpp`) covering `PatchedMemoryFile` ABI/refcounting, config parsing, `ReasonTracker` correlation & fade curves, legacy byte-exact parity, and `DefineShape3` round-trip integrity.
+
+---
+
+## Changelog
+
+### `v0.4.0`
+- Removed `colorblind_okabe_ito` preset (too visually close to HD Ice Blue + badge).
+- Removed `colorblind_simulation.png` and `visibility_backgrounds.png` preview sheets.
+- Fixed the 1-twip loop-closure seam artifact on `Menu/Badge: Hard` (`c1282`) in the preview renderer.
+- Updated hero row lineup banner (`4` icons), side-by-side matrix, and faded reason overlay preview (`reason_overlay_preview.png`).
+- Rewrote `README.md` for public release.
+
+### `v0.3.0`
+- Upgraded in-memory vector patching to **`DefineShape3` (full RGBA)** with zero curve simplification.
+- Replaced the sharp diamond with a **16-arc circular pill badge** (soft drop shadow, glowing accent rim, subtle glass sheen, rounded checkmark) and refined menu badge rim strokes.
+- Added dual VODKA + LarpMoreBetter deployment support in `Install-Plugin.ps1`.
+
+### `v0.2.0`
+- Added the faded reason overlay on automatic Criminal Profile pop-ups and D-pad Right holds, live 2-second config hot-reload, and `reason_labels` hash overrides.
+
+### `v0.1.0`
+- Initial native VISE `.asi` plugin replacing the 481 MB `data.rpf` archive override, with `settings.json` support and icon previews.
+
+---
 
 ## License & Credits
 
-- Uses the public VISE C ABI header (`include/vise.h`, MIT license from `VISE`).
-- Original vanilla-first UI mod concept by Observe-1.
+- Includes the public VISE C ABI header (`include/vise.h`, MIT license).
+- Concept, vector redesign, plugin implementation, and previews by [Observe-1](https://github.com/Observe-1).

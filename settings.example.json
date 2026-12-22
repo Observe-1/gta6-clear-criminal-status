@@ -4,7 +4,6 @@
   "available_presets": [
     "color_only",
     "color_plus_pip",
-    "colorblind_okabe_ito",
     "emerald_green",
     "custom"
   ],
