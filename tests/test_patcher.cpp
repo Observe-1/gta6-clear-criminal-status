@@ -1,8 +1,10 @@
 #include "../src/config.hpp"
+#include "../src/reason_tracker.hpp"
 #include "../src/sf_memfile.hpp"
 #include "../src/swf_patcher.hpp"
 
 #include <cassert>
+#include <cmath>
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
@@ -107,6 +109,109 @@ static void test_config_and_json() {
     std::cout << "[PASS] JSON parser & custom settings.json tests\n";
 }
 
+static void test_reason_tracker() {
+    ccp::ResolvedStyle st;
+    ccp::apply_preset("color_plus_pip", st);
+    st.overlay.enabled = true;
+    st.overlay.fade_in_seconds = 0.2;
+    st.overlay.duration_seconds = 4.0;
+    st.overlay.fade_out_seconds = 1.0;
+    st.overlay.opacity = 0.72;
+    st.overlay.max_lines = 4;
+    st.overlay.show_delta_sign = true;
+    st.overlay.show_raw_hash = false;
+    st.overlay.reason_labels[0x12345678u] = "Clean heist exit";
+
+    // Fade envelope curve checks
+    assert(ccp::compute_fade_alpha(1000, 0, st.overlay) == 0.0f);
+    assert(std::fabs(ccp::compute_fade_alpha(1100, 1000, st.overlay) - 0.36f) < 0.02f); // mid fade-in
+    assert(std::fabs(ccp::compute_fade_alpha(2000, 1000, st.overlay) - 0.72f) < 0.01f); // hold
+    assert(std::fabs(ccp::compute_fade_alpha(5700, 1000, st.overlay) - 0.36f) < 0.02f); // mid fade-out
+    assert(ccp::compute_fade_alpha(6300, 1000, st.overlay) == 0.0f);                    // finished
+
+    ccp::ReasonTracker rt;
+    ccp::GameplayContext ctx{};
+    ctx.player_id = 0;
+    ctx.temp_level = 6; // Hardened
+    ctx.temp_value = 50.0f;
+    ctx.has_temp_sample = true;
+    bool tc = false;
+    rt.update_context(1000, ctx, tc);
+    assert(!tc);
+
+    // Custom labeled hash
+    std::string dbg;
+    assert(rt.record_delta(2000, 0x12345678u, 2.5f, 50.0f, 52.5f, 0, st.overlay, &dbg));
+    assert(dbg.find("0x12345678") != std::string::npos);
+
+    // Context-correlated witness event
+    ctx.witnesses_active = true;
+    rt.update_context(3000, ctx, tc);
+    assert(rt.record_delta(3200, 0xDEADBEEFu, -3.0f, 52.5f, 49.5f, 0, st.overlay));
+    rt.on_ui_trigger(3250, -3, 0xDEADBEEFu, st.overlay);
+
+    auto snap = rt.build_snapshot(4000, st);
+    assert(snap.visible && snap.alpha > 0.7f);
+    assert(snap.lines.size() == 2);
+    assert(snap.lines[0].find("Witness reported crime") != std::string::npos);
+    assert(snap.lines[1].find("Clean heist exit") != std::string::npos);
+
+    // Stealth + tier shift to Professional (level 7)
+    ctx.witnesses_active = false;
+    ctx.temp_level = 7;
+    ctx.temp_value = 75.0f;
+    rt.mark_stealth_activity(10000);
+    rt.update_context(10500, ctx, tc);
+    assert(tc);
+    auto snap2 = rt.build_snapshot(11000, st);
+    assert(snap2.visible && snap2.has_tier_shift);
+    assert(snap2.header.find("Hardened") != std::string::npos && snap2.header.find("Professional") != std::string::npos);
+    assert(snap2.lines[0].find("Stealth / quiet approach") != std::string::npos);
+
+    // Manual D-pad Right check
+    rt.on_manual_check(60000);
+    auto snap3 = rt.build_snapshot(60500, st);
+    assert(snap3.visible && snap3.is_manual_check && snap3.lines.size() == 3);
+
+    // Skip silent hash 0x943FC5F5
+    rt.on_ui_trigger(90000, -1, 0x943FC5F5u, st.overlay);
+    assert(!rt.build_snapshot(90200, st).visible);
+
+    // Verify v0.2 JSON overlay + reason_labels parsing
+    std::string ov_json = R"({
+      "enabled": true,
+      "preset": "emerald_green",
+      "reason_overlay": {
+        "enabled": true,
+        "duration_seconds": 6.0,
+        "opacity": 0.55,
+        "max_lines": 5,
+        "position": "top_right",
+        "show_raw_hash": true
+      },
+      "reason_labels": {
+        "0xABCD1234": "Custom witness spared"
+      }
+    })";
+    fs::path tp = fs::temp_directory_path() / "ccp_test_v02.json";
+    {
+        std::ofstream ofs(tp, std::ios::binary | std::ios::trunc);
+        ofs << ov_json;
+    }
+    ccp::ResolvedStyle s2;
+    std::string msg;
+    assert(ccp::load_settings(tp, s2, msg));
+    assert(s2.overlay.duration_seconds == 6.0);
+    assert(std::fabs(s2.overlay.opacity - 0.55) < 0.001);
+    assert(s2.overlay.max_lines == 5);
+    assert(s2.overlay.position == "top_right");
+    assert(s2.overlay.show_raw_hash);
+    assert(s2.overlay.reason_labels.at(0xABCD1234u) == "Custom witness spared");
+    fs::remove(tp);
+
+    std::cout << "[PASS] v0.2 ReasonTracker, fade envelope, correlation & JSON tests\n";
+}
+
 int main(int argc, char** argv) {
     if (argc < 3) {
         std::cerr << "Usage: test_patcher <stock_gfx_dir> <variants_dir>\n";
@@ -114,6 +219,7 @@ int main(int argc, char** argv) {
     }
     test_memfile();
     test_config_and_json();
+    test_reason_tracker();
 
     fs::path stock_dir(argv[1]);
     fs::path var_dir(argv[2]);

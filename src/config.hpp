@@ -7,10 +7,12 @@
 #include <cctype>
 #include <cstdint>
 #include <cstdio>
+#include <cstdlib>
 #include <filesystem>
 #include <fstream>
 #include <sstream>
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 namespace ccp {
@@ -30,6 +32,29 @@ struct ColorPair {
     Rgb to;
 };
 
+struct ReasonOverlayConfig {
+    bool enabled = true;
+    double duration_seconds = 4.5;
+    double fade_in_seconds = 0.22;
+    double fade_out_seconds = 1.25;
+    double opacity = 0.72;
+    int max_lines = 4;
+    std::string position = "bottom_right"; // bottom_right, bottom_left, top_right, top_left
+    double offset_x = 38.0;
+    double offset_y = 148.0;
+    double font_size_px = 14.5;
+    bool show_tier_header = true;
+    bool show_delta_sign = true;
+    bool show_age_seconds = false;
+    bool show_on_manual_check = true;
+    int manual_check_hold_ms = 220;
+    int manual_check_vk = 0; // optional Windows VK code (0 = disabled)
+    bool show_backdrop = true;
+    double backdrop_opacity = 0.46;
+    bool show_raw_hash = false;
+    std::unordered_map<uint32_t, std::string> reason_labels;
+};
+
 struct ResolvedStyle {
     bool enabled = true;
     std::string preset_name = "color_plus_pip";
@@ -46,6 +71,21 @@ struct ResolvedStyle {
     Rgba badge_rim = {56, 189, 248, 255};
     Rgba badge_fg = {240, 249, 255, 255};
     bool debug_log = false;
+    ReasonOverlayConfig overlay;
+
+    Rgb professional_face_rgb() const {
+        for (const auto& p : prof_map) {
+            if (p.from.r == 255 && p.from.g == 222 && p.from.b == 152) return p.to;
+        }
+        return {56, 189, 248};
+    }
+
+    Rgb hardened_face_rgb() const {
+        for (const auto& p : hard_map) {
+            if (p.from.r == 255 && p.from.g == 194 && p.from.b == 137) return p.to;
+        }
+        return {249, 115, 22}; // vanilla-ish orange #F97316
+    }
 };
 
 inline bool parse_hex_rgb(const std::string& s, Rgb& out) {
@@ -66,6 +106,15 @@ inline bool parse_hex_rgb(const std::string& s, Rgb& out) {
     out.r = static_cast<uint8_t>((vals[0] << 4) | vals[1]);
     out.g = static_cast<uint8_t>((vals[2] << 4) | vals[3]);
     out.b = static_cast<uint8_t>((vals[4] << 4) | vals[5]);
+    return true;
+}
+
+inline bool parse_hash_key(const std::string& s, uint32_t& out) {
+    if (s.empty()) return false;
+    char* endp = nullptr;
+    unsigned long v = std::strtoul(s.c_str(), &endp, 0);
+    if (!endp || *endp != '\0') return false;
+    out = static_cast<uint32_t>(v & 0xFFFFFFFFul);
     return true;
 }
 
@@ -151,7 +200,6 @@ inline void apply_preset(const std::string& name, ResolvedStyle& st) {
         st.badge_rim = {52, 211, 153, 255};
         st.badge_fg = {236, 253, 245, 255};
     } else {
-        // Default: color_plus_pip (Ice Blue #38BDF8 + Micro-Pip + Crisp Border)
         st.preset_name = (n == "custom") ? "custom" : "color_plus_pip";
         st.prof_map = make_prof_map({56,189,248}, {186,230,253}, {125,211,252}, {2,132,199}, {3,105,161});
         st.hard_map.clear();
@@ -211,6 +259,28 @@ inline std::string default_settings_json() {
     "crest_highlight_hex": "#E0F2FE",
     "crest_highlight_alpha": 200
   },
+  "reason_overlay": {
+    "enabled": true,
+    "duration_seconds": 4.5,
+    "fade_in_seconds": 0.22,
+    "fade_out_seconds": 1.25,
+    "opacity": 0.72,
+    "max_lines": 4,
+    "position": "bottom_right",
+    "offset_x": 38.0,
+    "offset_y": 148.0,
+    "font_size_px": 14.5,
+    "show_tier_header": true,
+    "show_delta_sign": true,
+    "show_age_seconds": false,
+    "show_on_manual_check": true,
+    "manual_check_hold_ms": 220,
+    "manual_check_vk": 0,
+    "show_backdrop": true,
+    "backdrop_opacity": 0.46,
+    "show_raw_hash": false
+  },
+  "reason_labels": {},
   "debug_log": false
 }
 )";
@@ -227,6 +297,7 @@ inline bool write_default_settings(const std::filesystem::path& path) {
 }
 
 inline bool load_settings(const std::filesystem::path& path, ResolvedStyle& out, std::string& log_msg) {
+    out.overlay = ReasonOverlayConfig{};
     apply_preset("color_plus_pip", out);
     std::error_code ec;
     if (!std::filesystem::exists(path, ec)) {
@@ -330,10 +401,57 @@ inline bool load_settings(const std::filesystem::path& path, ResolvedStyle& out,
         }
     }
 
+    if (const auto* ov = root.get("reason_overlay"); ov && ov->is_object()) {
+        auto& o = out.overlay;
+        if (const auto* v = ov->get("enabled"); v && v->is_bool()) o.enabled = v->as_bool(true);
+        if (const auto* v = ov->get("duration_seconds"); v && v->is_number())
+            o.duration_seconds = std::clamp(v->as_number(4.5), 0.5, 30.0);
+        if (const auto* v = ov->get("fade_in_seconds"); v && v->is_number())
+            o.fade_in_seconds = std::clamp(v->as_number(0.22), 0.0, 5.0);
+        if (const auto* v = ov->get("fade_out_seconds"); v && v->is_number())
+            o.fade_out_seconds = std::clamp(v->as_number(1.25), 0.1, 10.0);
+        if (const auto* v = ov->get("opacity"); v && v->is_number())
+            o.opacity = std::clamp(v->as_number(0.72), 0.1, 1.0);
+        if (const auto* v = ov->get("max_lines"); v && v->is_number())
+            o.max_lines = std::clamp(v->as_int(4), 1, 8);
+        if (const auto* v = ov->get("position"); v && v->is_string()) {
+            std::string p = to_lower_ascii(v->as_string());
+            if (p == "bottom_right" || p == "bottom_left" || p == "top_right" || p == "top_left")
+                o.position = p;
+        }
+        if (const auto* v = ov->get("offset_x"); v && v->is_number()) o.offset_x = std::clamp(v->as_number(38.0), 0.0, 2000.0);
+        if (const auto* v = ov->get("offset_y"); v && v->is_number()) o.offset_y = std::clamp(v->as_number(148.0), 0.0, 2000.0);
+        if (const auto* v = ov->get("font_size_px"); v && v->is_number())
+            o.font_size_px = std::clamp(v->as_number(14.5), 10.0, 32.0);
+        if (const auto* v = ov->get("show_tier_header"); v && v->is_bool()) o.show_tier_header = v->as_bool(true);
+        if (const auto* v = ov->get("show_delta_sign"); v && v->is_bool()) o.show_delta_sign = v->as_bool(true);
+        if (const auto* v = ov->get("show_age_seconds"); v && v->is_bool()) o.show_age_seconds = v->as_bool(false);
+        if (const auto* v = ov->get("show_on_manual_check"); v && v->is_bool()) o.show_on_manual_check = v->as_bool(true);
+        if (const auto* v = ov->get("manual_check_hold_ms"); v && v->is_number())
+            o.manual_check_hold_ms = std::clamp(v->as_int(220), 50, 2000);
+        if (const auto* v = ov->get("manual_check_vk"); v && v->is_number())
+            o.manual_check_vk = std::clamp(v->as_int(0), 0, 255);
+        if (const auto* v = ov->get("show_backdrop"); v && v->is_bool()) o.show_backdrop = v->as_bool(true);
+        if (const auto* v = ov->get("backdrop_opacity"); v && v->is_number())
+            o.backdrop_opacity = std::clamp(v->as_number(0.46), 0.0, 0.9);
+        if (const auto* v = ov->get("show_raw_hash"); v && v->is_bool()) o.show_raw_hash = v->as_bool(false);
+    }
+
+    if (const auto* rl = root.get("reason_labels"); rl && rl->is_object()) {
+        for (const auto& [k, val] : rl->as_object()) {
+            if (!val.is_string()) continue;
+            uint32_t h = 0;
+            if (parse_hash_key(k, h)) {
+                out.overlay.reason_labels[h] = val.as_string();
+            }
+        }
+    }
+
     log_msg = "loaded settings.json: enabled=" + std::string(out.enabled ? "true" : "false") +
               " preset=" + out.preset_name +
               " pip=" + std::string(out.add_pip ? "on" : "off") +
-              " stroke_px=" + std::to_string(out.stroke_px);
+              " overlay=" + std::string(out.overlay.enabled ? "on" : "off") +
+              " pos=" + out.overlay.position;
     return true;
 }
 

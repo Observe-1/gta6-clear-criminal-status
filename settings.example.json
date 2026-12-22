@@ -40,5 +40,27 @@
     "crest_highlight_hex": "#E0F2FE",
     "crest_highlight_alpha": 200
   },
+  "reason_overlay": {
+    "enabled": true,
+    "duration_seconds": 4.5,
+    "fade_in_seconds": 0.22,
+    "fade_out_seconds": 1.25,
+    "opacity": 0.72,
+    "max_lines": 4,
+    "position": "bottom_right",
+    "offset_x": 38.0,
+    "offset_y": 148.0,
+    "font_size_px": 14.5,
+    "show_tier_header": true,
+    "show_delta_sign": true,
+    "show_age_seconds": false,
+    "show_on_manual_check": true,
+    "manual_check_hold_ms": 220,
+    "manual_check_vk": 0,
+    "show_backdrop": true,
+    "backdrop_opacity": 0.46,
+    "show_raw_hash": false
+  },
+  "reason_labels": {},
   "debug_log": false
 }
