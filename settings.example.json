@@ -1,0 +1,44 @@
+{
+  "enabled": true,
+  "preset": "color_plus_pip",
+  "available_presets": [
+    "color_only",
+    "color_plus_pip",
+    "colorblind_okabe_ito",
+    "emerald_green",
+    "custom"
+  ],
+  "professional_colors": {
+    "override_preset": false,
+    "face_hex": "#38BDF8",
+    "highlight_hex": "#BAE6FD",
+    "mid_highlight_hex": "#7DD3FC",
+    "horns_hex": "#0284C7",
+    "rim_hex": "#0369A1"
+  },
+  "hardened_colors": {
+    "override_preset": false,
+    "face_hex": "#E87A2B",
+    "highlight_hex": "#F5A66C",
+    "horns_hex": "#D55E00",
+    "rim_hex": "#9B4100",
+    "stroke_px": 0.0
+  },
+  "pip": {
+    "override_preset": false,
+    "enabled": true,
+    "badge_bg_hex": "#0B1220",
+    "badge_rim_hex": "#38BDF8",
+    "check_fg_hex": "#F0F9FF"
+  },
+  "border": {
+    "override_preset": false,
+    "enabled": true,
+    "color_hex": "#0B1220",
+    "stroke_px": 2.8,
+    "crest_highlight_enabled": true,
+    "crest_highlight_hex": "#E0F2FE",
+    "crest_highlight_alpha": 200
+  },
+  "debug_log": false
+}

@@ -1,0 +1,12 @@
+# Build & cache artifacts
+**/__pycache__/
+*.pyc
+*.o
+*.obj
+dist/*.exe
+dist/*.exp
+dist/*.lib
+variants/
+*.log
+.DS_Store
+Thumbs.db
