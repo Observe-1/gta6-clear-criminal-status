@@ -246,4 +246,4 @@ This compiles `dist\ClearerCriminalProfile.asi` (statically linked; depends only
 ## License & Credits
 
 - Includes the public VISE C ABI header (`include/vise.h`, MIT license).
-- Concept, vector redesign, plugin implementation, and previews by [Observe-1](https://github.com/Observe-1).
+- Concept, vector redesign, plugin implementation, and previews by [Observe-1](https://github.com/Observe-1) (LibertyCity profile: [https://libertycity.net/user/Observe/](https://libertycity.net/user/Observe/)).
